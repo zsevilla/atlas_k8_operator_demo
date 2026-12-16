@@ -1,0 +1,59 @@
+# ACT 3: "The auditors ask about backups"
+# A reusable policy, a schedule that points to it, and the deployment pointing to the schedule.
+# Cloud Backup needs M10 or larger, so this only works after Act 2.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasBackupPolicy
+metadata:
+  name: fleet-backup-policy
+  namespace: fleet-demo
+spec:
+  items:
+    - frequencyType: hourly
+      frequencyInterval: 6        # every 6 hours
+      retentionUnit: days
+      retentionValue: 2
+    - frequencyType: daily
+      frequencyInterval: 1
+      retentionUnit: days
+      retentionValue: 7
+    - frequencyType: weekly
+      frequencyInterval: 7        # Sunday
+      retentionUnit: weeks
+      retentionValue: 4
+---
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasBackupSchedule
+metadata:
+  name: fleet-backup-schedule
+  namespace: fleet-demo
+spec:
+  policy:
+    name: fleet-backup-policy
+  referenceHourOfDay: 2           # UTC
+  referenceMinuteOfHour: 0
+  restoreWindowDays: 7
+---
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: fleet-telemetry
+  namespace: fleet-demo
+  annotations:
+    mongodb.com/atlas-resource-policy: "delete"
+spec:
+  projectRef:
+    name: fleet-project
+  backupRef:
+    name: fleet-backup-schedule
+  deploymentSpec:
+    clusterType: REPLICASET
+    name: fleet-telemetry
+    backupEnabled: true
+    replicationSpecs:
+      - regionConfigs:
+          - regionName: US_EAST_1
+            providerName: AWS
+            priority: 7
+            electableSpecs:
+              instanceSize: M10
+              nodeCount: 3

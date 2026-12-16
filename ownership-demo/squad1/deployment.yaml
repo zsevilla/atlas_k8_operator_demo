@@ -1,0 +1,28 @@
+# SQUAD 1 (orders subdomain), file 1 of 3: the cluster.
+# In a real setup this folder lives in the squad's Git repo, changes are reviewed in a pull request, and a
+# GitOps controller restricted to the squad1 namespace applies it.
+#
+# CREDENTIALS: there are none in this file. projectRef points at the platform's AtlasProject, and that project's
+# spec.connectionSecretRef (the "project secret" in atlas-platform) is what the operator uses to talk to Atlas
+# for this deployment and for the users in this folder. The squad never sees that Secret.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: squad1-orders
+  namespace: squad1
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform      # the platform-owned project
+  flexSpec:
+    name: squad1-orders            # Atlas cluster name must start with the namespace name
+    tags:                          # ownership shows up on the cluster in Atlas
+      - key: squad
+        value: squad1
+      - key: subdomain
+        value: orders
+      - key: owner
+        value: squad1-leads
+    providerSettings:
+      backingProviderName: AWS
+      regionName: US_EAST_1

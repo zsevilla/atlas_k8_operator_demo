@@ -1,0 +1,30 @@
+# ATTEMPT 1 (by squad1): move squad2's cluster to a Dedicated M10 by editing squad2's resource.
+# Blocked by RBAC: squad1 has no permissions in the squad2 namespace.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: squad2-invoicing
+  namespace: squad2
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  upgradeToDedicated: true
+  deploymentSpec:
+    clusterType: REPLICASET
+    name: squad2-invoicing
+    tags:
+      - key: squad
+        value: squad2
+      - key: subdomain
+        value: invoicing
+      - key: owner
+        value: squad2-leads
+    replicationSpecs:
+      - regionConfigs:
+          - regionName: US_EAST_1
+            providerName: AWS
+            priority: 7
+            electableSpecs:
+              instanceSize: M10
+              nodeCount: 3

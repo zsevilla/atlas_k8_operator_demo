@@ -1,0 +1,21 @@
+# SQUAD 1, file 2 of 3: the application's read/write user, limited to the orders database and to this squad's
+# cluster. Credentials for talking to Atlas come from the project's connectionSecretRef, not from this file.
+# The password comes from a Secret the squad created in its own namespace.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDatabaseUser
+metadata:
+  name: orders-app
+  namespace: squad1
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  username: orders-app
+  roles:
+    - roleName: readWrite
+      databaseName: orders
+  scopes:
+    - name: squad1-orders
+      type: CLUSTER
+  passwordSecretRef:
+    name: orders-app-password

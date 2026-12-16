@@ -1,0 +1,21 @@
+# ATTEMPT 3 (by squad1): create a database user in squad1's namespace that is scoped to squad2's cluster,
+# which would give squad1 a login to squad2's data.
+# Blocked by the admission policy: user scopes must be clusters that start with the namespace name.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDatabaseUser
+metadata:
+  name: sneaky-user
+  namespace: squad1
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  username: sneaky-user
+  roles:
+    - roleName: readWrite
+      databaseName: invoicing
+  scopes:
+    - name: squad2-invoicing
+      type: CLUSTER
+  passwordSecretRef:
+    name: sneaky-user-password

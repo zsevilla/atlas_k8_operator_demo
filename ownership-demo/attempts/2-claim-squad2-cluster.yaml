@@ -1,0 +1,31 @@
+# ATTEMPT 2 (by squad1): stay in squad1's own namespace, where RBAC allows it, but declare an AtlasDeployment
+# whose Atlas cluster name is squad2's. Without a guardrail the operator would try to manage squad2's real cluster.
+# Blocked by the admission policy: the Atlas name must start with the namespace name.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: totally-my-cluster
+  namespace: squad1
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  upgradeToDedicated: true
+  deploymentSpec:
+    clusterType: REPLICASET
+    name: squad2-invoicing
+    tags:
+      - key: squad
+        value: squad1
+      - key: subdomain
+        value: invoicing
+      - key: owner
+        value: squad1-leads
+    replicationSpecs:
+      - regionConfigs:
+          - regionName: US_EAST_1
+            providerName: AWS
+            priority: 7
+            electableSpecs:
+              instanceSize: M10
+              nodeCount: 3

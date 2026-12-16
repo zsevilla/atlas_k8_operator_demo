@@ -1,0 +1,19 @@
+# SQUAD 1, file 3 of 3: a read-only user for reporting, scoped to this squad's cluster.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDatabaseUser
+metadata:
+  name: orders-reporting
+  namespace: squad1
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  username: orders-reporting
+  roles:
+    - roleName: read
+      databaseName: orders
+  scopes:
+    - name: squad1-orders
+      type: CLUSTER
+  passwordSecretRef:
+    name: orders-reporting-password

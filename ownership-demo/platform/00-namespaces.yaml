@@ -1,0 +1,21 @@
+# PLATFORM TEAM: namespaces.
+# atlas-platform holds the Atlas credentials and the shared AtlasProject. Squads get no access to it.
+# One namespace per squad; the label opts a namespace into the guardrail policies (02-guardrails.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: atlas-platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: squad1
+  labels:
+    atlas-demo.example.com/squad: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: squad2
+  labels:
+    atlas-demo.example.com/squad: "true"

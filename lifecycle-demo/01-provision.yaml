@@ -1,0 +1,55 @@
+# ACT 1: "A new team gets a sandbox"
+# A project, a Flex cluster, and a database user scoped to that cluster.
+# The delete-policy annotation makes ./demo.sh reset also remove these from Atlas.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasProject
+metadata:
+  name: fleet-project
+  namespace: fleet-demo
+  annotations:
+    mongodb.com/atlas-resource-policy: "delete"
+spec:
+  name: Fleet Demo Project
+  connectionSecretRef:
+    name: fleet-sa-connection   # service account (clientId/clientSecret), same namespace
+  projectIpAccessList:
+    - __IPKEY__: "__IP__"
+      comment: "Demo machine"
+---
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: fleet-telemetry
+  namespace: fleet-demo
+  annotations:
+    mongodb.com/atlas-resource-policy: "delete"
+spec:
+  projectRef:
+    name: fleet-project
+  # Flex tier: a low-cost starter tier that the operator can upgrade in place to Dedicated.
+  # (A free M0 cannot be upgraded through the Atlas API, so it is not used here.)
+  flexSpec:
+    name: fleet-telemetry
+    providerSettings:
+      backingProviderName: AWS
+      regionName: US_EAST_1
+---
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDatabaseUser
+metadata:
+  name: fleet-user
+  namespace: fleet-demo
+  annotations:
+    mongodb.com/atlas-resource-policy: "delete"
+spec:
+  projectRef:
+    name: fleet-project
+  username: fleet-svc
+  roles:
+    - roleName: readWrite
+      databaseName: fleet        # only the fleet database, not readWriteAnyDatabase
+  scopes:
+    - name: fleet-telemetry      # this user can only reach this cluster
+      type: CLUSTER
+  passwordSecretRef:
+    name: fleet-user-password

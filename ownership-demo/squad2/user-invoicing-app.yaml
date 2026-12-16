@@ -1,0 +1,19 @@
+# SQUAD 2, file 2 of 2: the application's user, limited to the invoicing database and to this squad's cluster.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDatabaseUser
+metadata:
+  name: invoicing-app
+  namespace: squad2
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  username: invoicing-app
+  roles:
+    - roleName: readWrite
+      databaseName: invoicing
+  scopes:
+    - name: squad2-invoicing
+      type: CLUSTER
+  passwordSecretRef:
+    name: invoicing-app-password

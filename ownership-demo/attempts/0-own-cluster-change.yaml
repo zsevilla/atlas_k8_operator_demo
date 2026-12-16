@@ -1,0 +1,24 @@
+# CONTROL: squad1 changes its OWN cluster (adds a cost-center tag). This should be accepted.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: squad1-orders
+  namespace: squad1
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  flexSpec:
+    name: squad1-orders
+    tags:
+      - key: squad
+        value: squad1
+      - key: subdomain
+        value: orders
+      - key: owner
+        value: squad1-leads
+      - key: cost-center
+        value: cc-1234
+    providerSettings:
+      backingProviderName: AWS
+      regionName: US_EAST_1

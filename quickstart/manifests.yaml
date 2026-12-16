@@ -1,0 +1,42 @@
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasProject
+metadata:
+  name: my-project
+spec:
+  name: Test Atlas Operator Project
+  projectIpAccessList:
+    - __IPKEY__: "__IP__"
+      comment: "Adding your IP to Atlas access list"
+---
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: my-atlas-cluster
+spec:
+  projectRef:
+    name: my-project
+  deploymentSpec:
+    clusterType: REPLICASET
+    name: "Test-cluster"
+    replicationSpecs:
+      - regionConfigs:
+          - regionName: US_EAST_1
+            providerName: TENANT
+            backingProviderName: AWS
+            electableSpecs:
+              instanceSize: M0
+              nodeCount: 3
+---
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDatabaseUser
+metadata:
+  name: my-database-user
+spec:
+  roles:
+    - roleName: "readWriteAnyDatabase"
+      databaseName: "admin"
+  projectRef:
+    name: my-project
+  username: theuser
+  passwordSecretRef:
+    name: the-user-password

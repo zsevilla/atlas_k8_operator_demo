@@ -1,0 +1,87 @@
+# PLATFORM TEAM: admission policies. RBAC protects Kubernetes objects; these protect the Atlas objects behind them.
+# --- Guardrail 1: AtlasDeployment ----------------------------------------------------------------------
+# RBAC protects Kubernetes objects, not the Atlas object behind them. Without this policy, squad1 could create
+# an AtlasDeployment in ITS OWN namespace that names squad2's Atlas cluster, and the operator would try to manage it.
+# This policy ties the Atlas cluster name and tags to the namespace that declares it.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: squad-atlasdeployment-guardrails
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["atlas.mongodb.com"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["atlasdeployments"]
+  variables:
+    # Squads may declare either a Flex cluster (flexSpec) or a Dedicated one (deploymentSpec).
+    - name: atlasName
+      expression: "has(object.spec.flexSpec) ? object.spec.flexSpec.name : object.spec.deploymentSpec.name"
+    - name: tags
+      expression: >-
+        has(object.spec.flexSpec)
+          ? (has(object.spec.flexSpec.tags) ? object.spec.flexSpec.tags : [])
+          : (has(object.spec.deploymentSpec.tags) ? object.spec.deploymentSpec.tags : [])
+  validations:
+    - expression: "variables.atlasName.startsWith(object.metadata.namespace + '-')"
+      messageExpression: "'Atlas cluster name \"' + variables.atlasName + '\" must start with \"' + object.metadata.namespace + '-\" (your namespace)'"
+    - expression: "variables.tags.exists(t, t.key == 'squad' && t.value == object.metadata.namespace)"
+      messageExpression: "'tag squad=' + object.metadata.namespace + ' is required (it must match your namespace)'"
+    - expression: "variables.tags.exists(t, t.key == 'subdomain')"
+      message: "tag 'subdomain' is required"
+    - expression: "variables.tags.exists(t, t.key == 'owner')"
+      message: "tag 'owner' is required"
+    - expression: "object.spec.projectRef.name == 'ownership-project' && object.spec.projectRef.namespace == 'atlas-platform'"
+      message: "deployments must use the platform-owned project atlas-platform/ownership-project"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: squad-atlasdeployment-guardrails
+spec:
+  policyName: squad-atlasdeployment-guardrails
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        atlas-demo.example.com/squad: "true"
+---
+# --- Guardrail 2: AtlasDatabaseUser --------------------------------------------------------------------
+# Database users belong to the whole Atlas project. Without scopes, a squad's user could reach every cluster in the
+# project, including other squads' clusters. This policy requires scopes, limits them to the squad's own clusters,
+# and blocks the broad admin roles.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: squad-atlasdatabaseuser-guardrails
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["atlas.mongodb.com"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["atlasdatabaseusers"]
+  validations:
+    - expression: "has(object.spec.scopes) && object.spec.scopes.size() > 0"
+      message: "database users must be scoped to specific clusters (spec.scopes)"
+    - expression: "!has(object.spec.scopes) || object.spec.scopes.all(s, s.type == 'CLUSTER' && s.name.startsWith(object.metadata.namespace + '-'))"
+      messageExpression: "'user scopes must be clusters that start with \"' + object.metadata.namespace + '-\" (your own clusters)'"
+    - expression: "object.spec.roles.all(r, !(r.roleName in ['atlasAdmin', 'readWriteAnyDatabase', 'dbAdminAnyDatabase']))"
+      message: "roles atlasAdmin, readWriteAnyDatabase and dbAdminAnyDatabase are not allowed for squads"
+    - expression: "object.spec.projectRef.name == 'ownership-project' && object.spec.projectRef.namespace == 'atlas-platform'"
+      message: "users must use the platform-owned project atlas-platform/ownership-project"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: squad-atlasdatabaseuser-guardrails
+spec:
+  policyName: squad-atlasdatabaseuser-guardrails
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        atlas-demo.example.com/squad: "true"

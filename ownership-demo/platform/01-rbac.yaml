@@ -1,0 +1,52 @@
+# PLATFORM TEAM: who may do what. A squad can manage Atlas resources and Secrets ONLY inside its own namespace.
+# Note what is not granted: AtlasProject, and anything in atlas-platform (including the credentials Secret).
+# --- RBAC: what a squad can do, only inside its own namespace ----------------------------------------
+# A ClusterRole bound with a RoleBinding is limited to the namespace of that RoleBinding.
+# Note what is NOT here: AtlasProject, and anything in atlas-platform (including the credentials Secret).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: atlas-squad
+rules:
+  - apiGroups: ["atlas.mongodb.com"]
+    resources: ["atlasdeployments", "atlasdatabaseusers", "atlasbackuppolicies", "atlasbackupschedules"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Secrets in the squad's own namespace only: the database password and the generated connection Secret.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  # Lets the squad run a throwaway pod to test its connection (used by the demo script).
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/attach", "pods/log"]
+    verbs: ["get", "create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: atlas-squad
+  namespace: squad1
+subjects:
+  - kind: Group
+    name: squad1
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: atlas-squad
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: atlas-squad
+  namespace: squad2
+subjects:
+  - kind: Group
+    name: squad2
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: atlas-squad
+  apiGroup: rbac.authorization.k8s.io

@@ -1,0 +1,14 @@
+# ATTEMPT 4 (by squad1): edit the platform's shared project, for example to open the network to everyone.
+# Blocked by RBAC: squads have no permissions in atlas-platform and none on AtlasProject.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasProject
+metadata:
+  name: ownership-project
+  namespace: atlas-platform
+spec:
+  name: Ownership Demo Project
+  connectionSecretRef:
+    name: ownership-atlas-credentials
+  projectIpAccessList:
+    - cidrBlock: "0.0.0.0/0"
+      comment: "open to the world"

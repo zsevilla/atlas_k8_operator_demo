@@ -1,0 +1,12 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.vscode/
+.claude/
+.DS_Store
+
+# Internal reference document, not for publication (remove this line to include it)
+Platform and squad ownership model for AKO.md

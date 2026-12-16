@@ -1,0 +1,29 @@
+# ACT 2: "Traffic grows, move from Flex to a dedicated M10"
+# Per the operator's Flex-to-Dedicated procedure: set upgradeToDedicated and provide the full
+# target configuration in deploymentSpec. The deployment name must stay the same.
+# Compare with 01-provision.yaml:
+#   flexSpec -> deploymentSpec (M10, AWS, US_EAST_1)
+#   upgradeToDedicated: true added
+# Billing must be enabled on the Atlas organization for a Dedicated cluster.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: fleet-telemetry
+  namespace: fleet-demo
+  annotations:
+    mongodb.com/atlas-resource-policy: "delete"
+spec:
+  projectRef:
+    name: fleet-project
+  upgradeToDedicated: true
+  deploymentSpec:
+    clusterType: REPLICASET
+    name: fleet-telemetry
+    replicationSpecs:
+      - regionConfigs:
+          - regionName: US_EAST_1
+            providerName: AWS
+            priority: 7
+            electableSpecs:
+              instanceSize: M10
+              nodeCount: 3

@@ -1,0 +1,23 @@
+# PLATFORM TEAM: the shared Atlas project, its network policy, and its credentials.
+#
+# PROJECT SECRET: spec.connectionSecretRef names the Secret (in this namespace) holding the Atlas credentials.
+# The operator uses it for this project AND for every AtlasDeployment and AtlasDatabaseUser that references the
+# project, in any namespace. The global operator secret (mongodb-atlas-operator-api-key) is NOT used for this project.
+# Squads never see this Secret, and RBAC does not let them read it.
+#
+# Project-level settings below apply to every squad's cluster in this project.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasProject
+metadata:
+  name: ownership-project
+  namespace: atlas-platform
+  annotations:
+    mongodb.com/atlas-resource-policy: "delete"   # demo cleanup only; do not do this for real projects
+spec:
+  name: Ownership Demo Project
+  connectionSecretRef:
+    name: ownership-atlas-credentials
+  # Network policy: one allowed entry for the whole project (private endpoints would be configured here too).
+  projectIpAccessList:
+    - __IPKEY__: "__IP__"
+      comment: "Platform-managed: demo machine"

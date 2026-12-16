@@ -1,0 +1,23 @@
+# SQUAD 2 (invoicing subdomain), file 1 of 2: the cluster. Separate namespace, separate cluster, same shared
+# project. As for squad1, there are no Atlas credentials here: the project's connectionSecretRef is used.
+apiVersion: atlas.mongodb.com/v1
+kind: AtlasDeployment
+metadata:
+  name: squad2-invoicing
+  namespace: squad2
+spec:
+  projectRef:
+    name: ownership-project
+    namespace: atlas-platform
+  flexSpec:
+    name: squad2-invoicing
+    tags:
+      - key: squad
+        value: squad2
+      - key: subdomain
+        value: invoicing
+      - key: owner
+        value: squad2-leads
+    providerSettings:
+      backingProviderName: AWS
+      regionName: US_EAST_1
